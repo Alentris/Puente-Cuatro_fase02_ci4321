@@ -1,13 +1,12 @@
 export async function loadTexture(gl: WebGL2RenderingContext, url: string): Promise<WebGLTexture> {
   const image = new Image();
   image.src = url;
-  await image.decode(); // Espera a que la imagen esté lista
+  await image.decode(); 
 
   const texture = gl.createTexture();
   if (!texture) throw new Error('No se pudo crear la textura');
 
   gl.bindTexture(gl.TEXTURE_2D, texture);
-  // Voltea la imagen en el eje Y (V) para que las UVs coincidan
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
 
