@@ -297,27 +297,29 @@ function update(dt: number): void {
   // Calculamos el AABB del tanque 
   const halfWidth = 0.5;
   const halfDepth = 0.4;
-  const cosYaw = Math.abs(Math.cos(state.bodyYaw));
-  const sinYaw = Math.abs(Math.sin(state.bodyYaw));
-  const extentX = halfWidth * cosYaw + halfDepth * sinYaw;
-  const extentZ = halfWidth * sinYaw + halfDepth * cosYaw;
-  
-  const tankAABB: AABB = {
-    min: [state.bodyPos[0] - extentX, 0.0, state.bodyPos[1] - extentZ],
-    max: [state.bodyPos[0] + extentX, 1.2, state.bodyPos[1] + extentZ]
-  };
 
   // Revisamos colision contra cada obstaculo vivo
   for (const obs of obstacles) {
     if (!obs.alive) continue;
+
+    const cosYaw = Math.abs(Math.cos(state.bodyYaw));
+    const sinYaw = Math.abs(Math.sin(state.bodyYaw));
+    const extentX = halfWidth * cosYaw + halfDepth * sinYaw;
+    const extentZ = halfWidth * sinYaw + halfDepth * cosYaw;
+  
+    const tankAABB: AABB = {
+      min: [state.bodyPos[0] - extentX, 0.0, state.bodyPos[1] - extentZ],
+      max: [state.bodyPos[0] + extentX, 1.2, state.bodyPos[1] + extentZ]
+    };
+    
     const obsAABB = createAABB(obs.pos, wallMeshSize);
     
     const collision = checkAABB(tankAABB, obsAABB);
     if (collision.hit) {
       
       state.bodyPos[0] += collision.normal[0];
-    }
       state.bodyPos[1] += collision.normal[2]; 
+    }
   }
 }
 
