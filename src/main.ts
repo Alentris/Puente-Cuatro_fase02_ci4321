@@ -110,6 +110,7 @@ const meshRegistry = new Map<MeshData, MeshBundle>();
 
 // Meshes
 let bodyMesh: MeshData;
+let wheelMesh: MeshData;
 let turretMesh: MeshData;
 let cannonMesh: MeshData;
 let barMesh: MeshData;
@@ -586,6 +587,7 @@ function render(): void {
     if (node === tank.body) tex = texBody;
     else if (node === tank.turretSphere) tex = texMetal;
     else if (node === tank.cannonBarrel) tex = texMetal;
+    else if (tank.wheels.includes(node)) tex = texMetal;
     
     drawNode(node, world, tex);
   });
@@ -765,12 +767,13 @@ function setupMeshes(): void {
   bushMesh = createBox(2.0, 2.0, 0.01);
   crosshairMesh = createBox(92, 92, 0.01);
   wallMesh = createBox(1, 1, 1);
-
+  wheelMesh = createCylinder(0.16, 0.14, 18);
 
   registerMesh(crosshairMesh);
   registerMesh(bushMesh);
   registerMesh(skyMesh);
   registerMesh(wallMesh);
+  registerMesh(wheelMesh);
 
   [bodyMesh, turretMesh, cannonMesh, barMesh, bulletMesh, objectiveMesh, groundMesh]
     .forEach(registerMesh);
@@ -783,6 +786,7 @@ function setupMeshes(): void {
   tank.cannonBarrel.mesh = cannonMesh;
   tank.cannonBarrel.material = MAT_CANNON;
   tank.forceBars.forEach((bar) => { bar.mesh = barMesh; });
+  tank.wheels.forEach((wheel) => { wheel.mesh = wheelMesh; wheel.material = MAT_CANNON; });
 }
 
 async function run(canvas: HTMLCanvasElement): Promise<void>  {
