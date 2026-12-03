@@ -210,6 +210,7 @@ function resetGame(): void {
   state.score = 0;
   state.colorIndex = 0;
   for (const obj of objectives) obj.alive = true;
+  for (const obs of obstacles) obs.alive = true;
 }
 
 // Update
