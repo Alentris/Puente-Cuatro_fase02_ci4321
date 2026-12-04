@@ -51,6 +51,9 @@ const state = {
     pos: [0, 0, 0] as [number, number, number],
     vel: [0, 0, 0] as [number, number, number],
   },
+  bodyY: 0,
+  velY: 0,
+  isFalling: false,
 };
 
 // Tamaños y posiciones de las cajas Sci-Fi
@@ -212,6 +215,10 @@ function resetGame(): void {
   state.colorIndex = 0;
   for (const obj of objectives) obj.alive = true;
   for (const obs of obstacles) obs.alive = true;
+
+  state.bodyY = 0;
+  state.velY = 0;
+  state.isFalling = false;
 }
 
 // Update
@@ -241,29 +248,51 @@ function update(dt: number): void {
   if (keys.elevateDown) de -= 1;
   state.elev += de * ELEVATION_SPEED * dt;
   state.elev = Math.max(MIN_ELEVATION, Math.min(MAX_ELEVATION, state.elev));
+  
+  const edgeMargin = 0.6;
 
-  state.bodyPos[0] = Math.max(ARENA_MIN_X, Math.min(ARENA_MAX_X, state.bodyPos[0]));
-  state.bodyPos[1] = Math.max(ARENA_MIN_Z, Math.min(ARENA_MAX_Z, state.bodyPos[1]));
+  const outOfBounds =
+    state.bodyPos[0] < ARENA_MIN_X - edgeMargin ||
+    state.bodyPos[0] > ARENA_MAX_X + edgeMargin ||
+    state.bodyPos[1] < ARENA_MIN_Z - edgeMargin ||
+    state.bodyPos[1] > ARENA_MAX_Z + edgeMargin;
 
-  if (state.bullet.status === 'ready') {
+  if (outOfBounds) {
+    state.isFalling = true;
+  }
+
+  const GRAVITY = 20;
+  const FALL_RESET_Y = -18;
+
+  if (state.isFalling) {
+    state.velY -= GRAVITY * dt;
+    state.bodyY += state.velY * dt;
+
+    if (state.bodyY <= FALL_RESET_Y) {
+      resetGame();
+      return;
+    }
+  }  
+
+if (state.bullet.status === 'ready') {
     const tip = getCannonTipWorld();
     state.bullet.pos[0] = tip[0];
-    state.bullet.pos[1] = tip[1];
+    state.bullet.pos[1] = tip[1] + state.bodyY;
     state.bullet.pos[2] = tip[2];
   } else {
     state.bullet.vel[1] -= GRAVITY * dt;
     state.bullet.pos[0] += state.bullet.vel[0] * dt;
     state.bullet.pos[1] += state.bullet.vel[1] * dt;
     state.bullet.pos[2] += state.bullet.vel[2] * dt;
-    
-    //obstaculos
+
+    // Obstáculos
     for (const obs of obstacles) {
       if (!obs.alive) continue;
-      
+
       // AABB de la bala
-      const bulletAABB = createAABB(state.bullet.pos, [BULLET_RADIUS*2, BULLET_RADIUS*2, BULLET_RADIUS*2]);
+      const bulletAABB = createAABB(state.bullet.pos, [BULLET_RADIUS * 2, BULLET_RADIUS * 2, BULLET_RADIUS * 2]);
       const obsAABB = createAABB(obs.pos, wallMeshSize);
-      
+
       if (checkAABB(bulletAABB, obsAABB).hit) {
         obs.alive = false; // Destruimos la caja
         state.bullet.status = 'ready';
@@ -272,6 +301,7 @@ function update(dt: number): void {
       }
     }
 
+    // Objetivos
     for (const obj of objectives) {
       if (!obj.alive) continue;
       const dx = state.bullet.pos[0] - obj.pos[0];
@@ -286,10 +316,22 @@ function update(dt: number): void {
       }
     }
 
-    if (state.bullet.status === 'flying' && state.bullet.pos[1] <= BULLET_RADIUS) {
+    // Solo choca con el suelo en y = BULLET_RADIUS si está sobre la arena
+    const bulletOverGround =
+      state.bullet.pos[0] >= ARENA_MIN_X &&
+      state.bullet.pos[0] <= ARENA_MAX_X &&
+      state.bullet.pos[2] >= ARENA_MIN_Z &&
+      state.bullet.pos[2] <= ARENA_MAX_Z;
+
+    if (state.bullet.status === 'flying' && bulletOverGround && state.bullet.pos[1] <= BULLET_RADIUS) {
       state.bullet.pos[1] = BULLET_RADIUS;
       state.bullet.status = 'ready';
       FAH.play().catch((err) => console.warn('Audio bloqueado:', err));
+    }
+
+    // Si cae fuera del suelo y llega abajo, libera el proyectil
+    if (state.bullet.status === 'flying' && state.bullet.pos[1] <= -18) {
+      state.bullet.status = 'ready';
     }
   }
 
@@ -325,7 +367,7 @@ function update(dt: number): void {
 }
 
 function updateTreeFromState(): void {
-  tank.root.position = [state.bodyPos[0], 0, state.bodyPos[1]];
+  tank.root.position = [state.bodyPos[0], state.bodyY, state.bodyPos[1]];
   tank.root.rotation = [0, state.bodyYaw, 0];
   tank.turretPivot.rotation = [0, state.turretYaw, 0];
   tank.cannonPivot.rotation = [state.elev - Math.PI / 2, 0, 0];
