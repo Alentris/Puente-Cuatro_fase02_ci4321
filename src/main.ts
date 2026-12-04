@@ -260,8 +260,7 @@ function update(dt: number): void {
   if (outOfBounds) {
     state.isFalling = true;
   }
-
-  const GRAVITY = 20;
+  
   const FALL_RESET_Y = -18;
 
   if (state.isFalling) {
