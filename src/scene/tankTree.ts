@@ -32,14 +32,16 @@ export function buildTankTree(): TankTree {
 
   for (const side of [-1, 1]) {
     for (const zOff of wheelZOffsets) {
-      const wheel = createNode(`wheel_${side > 0 ? 'R' : 'L'}_${zOff}`, {
+      const mount = createNode(`wheelMount_${side > 0 ? 'R' : 'L'}_${zOff}`, {
         position: [side * wheelX, wheelY, zOff],
         rotation: [0, 0, Math.PI / 2],
       });
-      addChild(body, wheel);
+      const wheel = createNode(`wheel_${side > 0 ? 'R' : 'L'}_${zOff}`);
+      addChild(body, mount);
+      addChild(mount, wheel);
       wheels.push(wheel);
     }
-  }  
+  } 
 
   // Pivote de la torreta
   const turretPivot = createNode('turretPivot', {

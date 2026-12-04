@@ -54,6 +54,7 @@ const state = {
   bodyY: 0,
   velY: 0,
   isFalling: false,
+  wheelAngles: { left: 0, right: 0 },
 };
 
 // Tamaños y posiciones de las cajas Sci-Fi
@@ -219,6 +220,8 @@ function resetGame(): void {
   state.bodyY = 0;
   state.velY = 0;
   state.isFalling = false;
+  state.wheelAngles.left = 0;
+  state.wheelAngles.right = 0;
 }
 
 // Update
@@ -236,6 +239,13 @@ function update(dt: number): void {
   if (keys.rotateLeft)  turn += 1;
   if (keys.rotateRight) turn -= 1;
   state.bodyYaw += turn * TURN_SPEED * dt;
+
+  const wheelRadius = 0.16;
+  const linearStep = (move * MOVE_SPEED * dt) / wheelRadius;
+  const turnStep = (turn * TURN_SPEED * dt) / wheelRadius;
+
+  state.wheelAngles.left += linearStep - turnStep;
+  state.wheelAngles.right += linearStep + turnStep;  
 
   let turretTurn = 0;
   if (keys.turretLeft)  turretTurn += 1;
@@ -260,7 +270,7 @@ function update(dt: number): void {
   if (outOfBounds) {
     state.isFalling = true;
   }
-  
+
   const FALL_RESET_Y = -18;
 
   if (state.isFalling) {
@@ -376,6 +386,12 @@ function updateTreeFromState(): void {
 
   for (let i = 0; i < tank.forceBars.length; i++) {
     tank.forceBars[i].material = i < state.force ? MAT_BAR_ON : MAT_BAR_OFF;
+  }
+
+  for (const wheel of tank.wheels) {
+    const isRight = wheel.name.includes('_R_');
+    const angle = isRight ? state.wheelAngles.right : state.wheelAngles.left;
+    wheel.rotation = [0, angle, 0];
   }
 }
 
